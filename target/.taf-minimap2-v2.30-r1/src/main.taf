@@ -1,0 +1,2 @@
+<taf-app:container:ghcr.io/taffish/minimap2:2.30-r1>
+minimap2 ::*ARGV*::

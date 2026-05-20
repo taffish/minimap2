@@ -4,10 +4,22 @@ TAFFISH wrapper for [minimap2](https://github.com/lh3/minimap2), a fast and
 versatile nucleotide sequence aligner for long reads, short reads, spliced
 RNA-seq reads, assembly-to-assembly alignment, and all-vs-all read overlap.
 
-This repository packages upstream minimap2 2.30 as a TAFFISH tool app. It
-builds the official `v2.30` source release in a Debian 12 container image,
-installs the upstream `minimap2` executable, and includes `paftools.js` with
-the `k8` JavaScript shell used by the official minimap2 binary bundle.
+This repository packages upstream minimap2 2.31 as a TAFFISH tool app. The
+container builds the official `v2.31` source release in Debian 12, installs the
+upstream `minimap2` executable, and includes `paftools.js` with the `k8`
+JavaScript shell used by upstream helper workflows.
+
+## Package
+
+```text
+name: minimap2
+command: taf-minimap2
+version: 2.31-r1
+kind: tool
+image: ghcr.io/taffish/minimap2:2.31-r1
+upstream release: v2.31
+runtime version: 2.31-r1302
+```
 
 ## Installation
 
@@ -21,7 +33,7 @@ taf install minimap2
 Install the exact release:
 
 ```sh
-taf install minimap2 2.30-r1
+taf install minimap2 2.31-r1
 ```
 
 For local testing before the app is published to the public index:
@@ -79,7 +91,9 @@ Use the official PAF helper script:
 ```sh
 taf-minimap2 paftools.js stat asm.paf > asm.stats.txt
 taf-minimap2 paftools.js view asm.paf > asm.view.txt
-taf-minimap2 paftools.js gff2bed annotation.gff3 > junctions.bed
+taf-minimap2 paftools.js gff2bed annotation.gff3 > annotation.bed
+taf-minimap2 paftools.js sim2bed simulated.txt > simulated.bed
+taf-minimap2 paftools.js badread2fa reference.fa.fai badread.fq > reads.fa
 ```
 
 `paftools.js` is executable directly because the image includes `k8` in
@@ -89,22 +103,13 @@ taf-minimap2 paftools.js gff2bed annotation.gff3 > junctions.bed
 taf-minimap2 k8 /usr/local/bin/paftools.js version
 ```
 
-## Package
-
-```text
-name: minimap2
-command: taf-minimap2
-version: 2.30-r1
-kind: tool
-image: ghcr.io/taffish/minimap2:2.30-r1
-```
-
 ## Container
 
 The container image is built from `docker/Dockerfile`. It starts from
-`debian:12-slim`, downloads the upstream `v2.30` source archive from GitHub,
-builds minimap2 with GCC, GNU Make, pthreads, libm, and zlib development
-headers, and installs the compiled binary into `/usr/local/bin`.
+`debian:12-slim`, downloads the upstream `minimap2-2.31.tar.bz2` release
+source archive, verifies its SHA256 digest, builds minimap2 with GCC, GNU Make,
+pthreads, libm, and zlib development headers, and installs the compiled binary
+into `/usr/local/bin`.
 
 The image includes:
 
@@ -148,23 +153,39 @@ Minimap2 requires SSE2 on x86 CPUs or NEON on ARM CPUs. The Dockerfile uses
 the upstream x86 build path on `linux/amd64` and the upstream `arm_neon=1
 aarch64=1` build path on `linux/arm64`.
 
-The TAFFISH metadata declares a Docker smoke check:
+## Upstream 2.31 Notes
+
+Upstream 2.31 reports runtime version `2.31-r1302`. Compared with 2.30, it
+fixes long-standing minimap2 bugs around supplementary/secondary alignment
+flags and rare Smith-Waterman out-of-bound access in inversion alignment.
+Upstream notes that these bug fixes can occasionally change alignments relative
+to the previous version.
+
+`paftools.js` adds `sim2bed` for converting simulated-read metadata to BED and
+`badread2fa` for formatting Badread-simulated reads. The upstream Python binding
+`mappy` also changed in 2.31, but this focused TAFFISH image still does not
+bundle Python or `mappy`.
+
+## Smoke Coverage
+
+The TAFFISH metadata declares Docker smoke checks that verify:
 
 ```text
 exist: minimap2
 exist: paftools.js, k8, gzip, bash
-test:  minimap2 reports upstream version 2.30-r1287
+test:  minimap2 reports runtime version 2.31-r1302
 test:  minimap2 help is available and lists presets such as map-ont
-test:  paftools.js reports the matching upstream version and command summary
+test:  paftools.js reports runtime version 2.31-r1302 and command summary
+test:  paftools.js exposes the new sim2bed and badread2fa commands
 test:  minimap2 and k8 link against zlib in the Debian runtime
 test:  minimap2 can align a tiny read and emit SAM
 test:  minimap2 can emit PAF with CIGAR/cs tags and paftools.js can read it
 test:  minimap2 can build a tiny .mmi index and map gzip-compressed input
 ```
 
-During TAFFISH Hub indexing, this smoke metadata verifies that the published
-image exposes the expected command surface, reports the pinned upstream
-version, and can run minimal local alignment and PAF-helper workflows.
+During TAFFISH Hub indexing, each smoke test is independent and verifies that
+the published image exposes the expected command surface, reports the pinned
+upstream version, and can run minimal local alignment and PAF-helper workflows.
 
 ## Upstream
 
@@ -172,7 +193,9 @@ version, and can run minimal local alignment and PAF-helper workflows.
 - Homepage and manual: <https://lh3.github.io/minimap2/>
 - Source: <https://github.com/lh3/minimap2>
 - Releases: <https://github.com/lh3/minimap2/releases>
-- Release: <https://github.com/lh3/minimap2/releases/tag/v2.30>
+- Release: <https://github.com/lh3/minimap2/releases/tag/v2.31>
+- Source archive: <https://github.com/lh3/minimap2/releases/download/v2.31/minimap2-2.31.tar.bz2>
+- Source SHA256: `c1351de6319c123369c2f4f37ba0ccf18c7ace47e2b1c0a35e30056b4a3bd9c9`
 - Upstream license: MIT
 - Primary citation: Li 2018, doi:10.1093/bioinformatics/bty191,
   PMID:29750242
@@ -185,14 +208,18 @@ Useful checks before publishing:
 
 ```sh
 taf check
-taf compile -- -x map-ont reference.fa reads.fq
-taf publish --release --dry-run
-docker build -t ghcr.io/taffish/minimap2:2.30-r1 -f docker/Dockerfile .
-docker build --platform linux/amd64 -t ghcr.io/taffish/minimap2:2.30-r1-amd64-test -f docker/Dockerfile .
-docker build --platform linux/arm64 -t ghcr.io/taffish/minimap2:2.30-r1-arm64-test -f docker/Dockerfile .
-docker run --rm ghcr.io/taffish/minimap2:2.30-r1 minimap2 --version
-docker run --rm ghcr.io/taffish/minimap2:2.30-r1 paftools.js version
+hubctl/target/hubctl check --app-root repos/apps/bio/tools/minimap2 --no-write
+taf publish --build --release --dry-run
+docker build -t ghcr.io/taffish/minimap2:2.31-r1 -f docker/Dockerfile .
+docker build --platform linux/amd64 -t ghcr.io/taffish/minimap2:2.31-r1-amd64-test -f docker/Dockerfile .
+docker build --platform linux/arm64 -t ghcr.io/taffish/minimap2:2.31-r1-arm64-test -f docker/Dockerfile .
+docker run --rm ghcr.io/taffish/minimap2:2.31-r1 minimap2 --version
+docker run --rm ghcr.io/taffish/minimap2:2.31-r1 paftools.js version
 ```
+
+The Dockerfile includes build-time checks for source checksum, version
+reporting, upstream help, `paftools.js`, new 2.31 helper command visibility,
+zlib linkage, SAM output, PAF output, `.mmi` indexing, and gzip input.
 
 The repository wrapper files are licensed under Apache-2.0. Upstream minimap2
 is distributed under the MIT license, and third-party runtime components are

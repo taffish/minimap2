@@ -1,6 +1,6 @@
-ARG MINIMAP2_VERSION=2.30
-ARG MINIMAP2_INTERNAL_VERSION=2.30-r1287
-ARG MINIMAP2_SOURCE_SHA256=4e5cd621be2b2685c5c88d9b9b169c7e036ab9fff2f3afe1a1d4091ae3176380
+ARG MINIMAP2_VERSION=2.31
+ARG MINIMAP2_INTERNAL_VERSION=2.31-r1302
+ARG MINIMAP2_SOURCE_SHA256=c1351de6319c123369c2f4f37ba0ccf18c7ace47e2b1c0a35e30056b4a3bd9c9
 ARG K8_VERSION=1.2
 ARG K8_LINUX_64_SHA256=5cfc413ea59acb842a0f0241382e64dc543712b9529506a50a63ee93466e080e
 ARG K8_LINUX_AARCH64_SHA256=e1ef93069d7d2fecd45a4a63213bd0dd2b26cbcad50103ae82c8c1d3fb871ce8
@@ -46,10 +46,10 @@ WORKDIR /tmp/build/minimap2
 
 RUN set -eux; \
     curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL \
-      "https://github.com/lh3/minimap2/archive/refs/tags/v${MINIMAP2_VERSION}.tar.gz" \
-      -o minimap2.tar.gz; \
-    echo "${MINIMAP2_SOURCE_SHA256}  minimap2.tar.gz" | sha256sum -c -; \
-    tar -xzf minimap2.tar.gz --strip-components=1; \
+      "https://github.com/lh3/minimap2/releases/download/v${MINIMAP2_VERSION}/minimap2-${MINIMAP2_VERSION}.tar.bz2" \
+      -o minimap2.tar.bz2; \
+    echo "${MINIMAP2_SOURCE_SHA256}  minimap2.tar.bz2" | sha256sum -c -; \
+    tar -xjf minimap2.tar.bz2 --strip-components=1; \
     arch="$(uname -m)"; \
     case "${arch}" in \
       x86_64|amd64) make_flags="" ;; \
@@ -127,6 +127,8 @@ RUN set -eux; \
     paftools.js version | grep -Fx "${MINIMAP2_INTERNAL_VERSION}" >/dev/null; \
     minimap2 --help 2>&1 | grep -F "Usage: minimap2" >/dev/null; \
     paftools.js 2>&1 | grep -F "Usage: paftools.js <command>" >/dev/null; \
+    paftools.js sim2bed 2>&1 | grep -F "Usage: paftools.js sim2bed <sim.txt>" >/dev/null; \
+    paftools.js badread2fa 2>&1 | grep -F "Usage: paftools.js badread2fa <ref.fa.fai> <badread.fq>" >/dev/null; \
     ldd "$(command -v minimap2)" | grep -F "libz" >/dev/null; \
     ldd "$(command -v k8)" | grep -F "libz" >/dev/null
 

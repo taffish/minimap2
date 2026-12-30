@@ -8,6 +8,10 @@ minimap2 aligns nucleotide reads and assemblies to reference sequences and finds
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+**Minimap2 2.31** reports build `2.31-r1302`. Select `minimap2` after the TAFFISH launcher for sequence alignment or `paftools.js` for PAF and SAM utilities. The script runs with the bundled `k8` 1.2 JavaScript shell. The Python binding is separate.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
